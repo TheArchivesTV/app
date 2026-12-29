@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="tv-192.png"><link rel="icon" href="tv-192.png"><meta name="theme-color" content="#101322"><title>The Archives TV</title>
+<link rel="stylesheet" href="style.css">
+<header><svg width="42" height="36" viewBox="0 0 42 36"><path stroke="#80f5cc" stroke-width="3" fill="none" d="M12 1l9 9L31 1"/><rect y="8" width="42" height="28" rx="8" fill="#80f5cc"/><path fill="#0d1120" d="M16 14l13 8-13 8z"/></svg><strong>The Archives <b>TV</b></strong><span id="date"></span><time id="clock"></time></header>
+<main>
+<section><div id="screen"><div id="media"></div><button id="poster" aria-label="Watch channel"><svg viewBox="0 0 480 270" preserveAspectRatio="xMidYMid slice">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#25205f"/><stop offset=".54" stop-color="#c44992"/><stop offset=".72" stop-color="#ff9766"/><stop offset="1" stop-color="#312352"/></linearGradient><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffeda2"/><stop offset="1" stop-color="#ff6967"/></linearGradient><pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><path stroke="#10092f" opacity=".2" d="M0 0h4"/></pattern></defs>
+<rect width="480" height="270" fill="url(#sky)"/><circle cx="240" cy="138" r="87" fill="url(#sun)"/>
+<path fill="#633372" d="M0 116l60 22 34-27 75 49 20-9 55 26 88-46 20 10 54-39 74 29v139H0"/>
+<path fill="#342453" d="M0 112l56 23 35 29 40-12 68 33 83 2 100-37 18 4 80-44v160H0"/>
+<path fill="#15162f" d="M0 139l90 46 118 14 72-5 113-17 87-49v142H0"/>
+<g stroke="#9452ae" fill="none" opacity=".66"><path d="M0 206H480M0 213H480M0 224H480M0 240H480M0 262H480M240 199V270M220 199L120 270M200 199L0 270M260 199L360 270M280 199L480 270M300 199L480 241M180 199L0 241M150 199L0 223M330 199L480 223"/></g><rect width="480" height="270" fill="url(#scan)"/>
+<circle cx="240" cy="135" r="36" fill="#131426" opacity=".85"/><path fill="white" d="M231 119l26 16-26 16z"/></svg></button></div>
+<article><div id="source"></div><h1 id="title">Loading guide…</h1><div id="duration"></div><div id="track"><div id="progress"></div></div><div id="next"></div>
+<div id="actions"><button id="watch">▶　Watch live</button><button id="fav" aria-label="Favourite channel">☆</button><button id="expand">⛶　Full screen</button></div></article></section>
+<nav id="tabs"></nav>
+<div id="timeline"></div><div id="rows"></div>
+</main>
+<button id="returnGuide">← Guide</button><footer><span>↕　Channel</span><span>← →　Schedule</span><span>OK　Watch</span><span>★　Favourites (F)</span><span>0–9　Tune</span><span>Back　Guide</span></footer>
+<div id="toast" role="status" hidden></div><script src="app.js"></script></html>
+
+
