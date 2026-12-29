@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id), now=()=>Date.now()/1000
 const fmt=t=>new Date(t*1000).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})
 function read(k,d){try{return JSON.parse(localStorage[k])??d}catch{return d}}
 function save(k,v){try{localStorage[k]=JSON.stringify(v)}catch{}}
-let all=[],list=[],idx=0,tab=0,zone='grid',action=0,shift=0,span=3600,stars=read('stars',[]),active=null,serial=0,player,deadline=0,loading=0,failures=0,notice,digits='',timer,blocked=false
+let all=[],list=[],idx=0,tab=0,zone='grid',action=0,shift=0,span=3600,stars=read('stars',[]),active=null,serial=0,player,deadline=0,loading=0,loadPosition=null,failures=0,notice,digits='',timer,blocked=false
 const filters=['All channels','SPELUNKR','All The Music TV','★ Saved']
 const selected=()=>list[idx], big=()=>$('screen').classList.contains('big')
 function toast(s){clearTimeout(notice);$('toast').textContent=s;$('toast').hidden=false;notice=setTimeout(()=>$('toast').hidden=true,3600)}
@@ -90,7 +90,7 @@ function full(on){
  else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
 }
 function clearMedia(){
- serial++;loading=deadline=0;blocked=false
+ serial++;loadPosition=null;loading=deadline=0;blocked=false
  if(player){try{player.destroy()}catch{}player=null}
  let v=$('media').querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load()}
  $('media').replaceChildren()
@@ -198,7 +198,19 @@ async function boot(){
  let db=await fetch('guide.json').then(r=>r.json()),m=200,s=100
  all=Object.entries(db).map(([id,c])=>({...c,id,music:id[0]==='m',no:id[0]==='m'?++m:++s}))
  filter(0,all.find(c=>c.id===read('last','scomputer-chronicles')))
- setInterval(()=>{if(deadline&&now()>=deadline)window.nextShow();else if(loading&&now()>loading)window.skipShow()},500)
+ setInterval(()=>{
+  if(deadline&&now()>=deadline)return window.nextShow()
+  if(!loading)return
+  // YouTube can report UNSTARTED throughout a moving pre-roll.
+  if(active?.music&&player?.getCurrentTime){
+   const position=player.getCurrentTime()
+   if(Number.isFinite(position)&&position!==loadPosition){
+    loadPosition=position
+    loading=now()+30
+   }
+  }
+  if(now()>loading)window.skipShow()
+ },500)
  setInterval(details,10000);setInterval(()=>render(false),60000)
 }
 boot().catch(e=>{$('title').textContent='Guide unavailable';$('next').textContent='Open this app through the included web server.';console.error(e)})
