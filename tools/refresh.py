@@ -166,7 +166,7 @@ nums=(i for i in range(201,10000) if i not in taken)
 lineup={}
 for k in sorted(best,key=lambda k:(db[k]['country']!='us',db[k]['country'],db[k]['name'].lower())):
     no=old[k]['no'] if k in old else next(nums)
-    lineup[k]=dict(**db[k],**best[k][1],no=no)
+    lineup[k]=dict(**db[k],**best[k][1],no=no,genres=lookup.get(k,{}).get("categories",[]))
 print('Total',len(lineup),Counter(c['epg'] for c in lineup.values()),Counter(s for c in lineup.values() for s in c['sources']))
 output=OUT.with_suffix('.tmp')
 output.write_text(json.dumps(dict(updated=NOW,channels=lineup),ensure_ascii=False,separators=(',',':')),'utf8')

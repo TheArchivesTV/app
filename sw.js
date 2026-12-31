@@ -1,5 +1,5 @@
-const prefix='archives-tv-'+self.registration.scope+'-',version=prefix+'1.1.0'
-const files=['./','index.html','app.js','style.css','guide.json','live.json','live.js','hls.min.js','manifest.webmanifest','tv-192.png','tv-512.png']
+const prefix='archives-tv-'+self.registration.scope+'-',version=prefix+'1.2.0'
+const files=['./','index.html','app.js','style.css','guide.json','live.json','categories.js','live.js','hls.min.js','manifest.webmanifest','tv-192.png','tv-512.png']
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files))))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const k of await caches.keys())if(k.startsWith(prefix)&&k!==version)await caches.delete(k)

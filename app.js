@@ -4,7 +4,7 @@ const fmt=t=>new Date(t*1000).toLocaleTimeString('en-US',{hour:'numeric',minute:
 function read(k,d){try{return JSON.parse(localStorage[k])??d}catch{return d}}
 function save(k,v){try{localStorage[k]=JSON.stringify(v)}catch{}}
 let all=[],list=[],idx=0,tab=0,zone='grid',action=0,shift=0,span=3600,stars=read('stars',[]),active=null,serial=0,player,deadline=0,loading=0,loadPosition=null,failures=0,notice,digits='',timer,blocked=false
-const filters=['All channels','Live TV','SPELUNKR','★ Saved']
+const filters=['All channels','Live TV','SPELUNKR','★ Favourites']
 const selected=()=>list[idx], big=()=>$('screen').classList.contains('big')
 function toast(s){clearTimeout(notice);$('toast').textContent=s;$('toast').hidden=false;notice=setTimeout(()=>$('toast').hidden=true,3600)}
 function button(text,cls,fn){let el=document.createElement('button');el.textContent=text;el.title=text;el.className=cls;el.onclick=fn;return el}
@@ -28,7 +28,8 @@ function slot(c,t){
  return slot(c,t+.01)
 }
 function filter(i,keep){
- tab=(i+filters.length)%filters.length;list=all.filter(matchesFilter)
+ if(i!==4)picked=''
+ tab=i===4?4:(i+filters.length)%filters.length;list=filteredChannels()
  idx=Math.max(0,list.indexOf(keep));shift=0;render(true)
 }
 function details(){
@@ -49,7 +50,11 @@ function details(){
 function render(scroll=false){
  details()
  $('tabs').replaceChildren(...filters.map((name,i)=>button(name,i===tab?'on'+(zone==='tabs'?' focus':''):'',()=>{zone='grid';filter(i)})))
- if(zone==='tabs')$('tabs').children[tab].scrollIntoView({block:'nearest',inline:'nearest'})
+ const cat=$('categoryButton')
+ cat.textContent=(picked||'Categories')+' ▾'
+ cat.classList.toggle('on',tab===4)
+ cat.classList.toggle('focus',zone==='tabs'&&tab===4)
+ if(zone==='tabs'&&tab!==4)$('tabs').children[tab].scrollIntoView({block:'nearest',inline:'nearest'})
  Array.from($('actions').children).forEach((b,i)=>b.classList.toggle('focus',zone==='actions'&&action===i))
  let t=now(),small=innerWidth<760
  span=selected()?.music?(small?480:900):(small?2100:5400)
@@ -63,7 +68,7 @@ function render(scroll=false){
  let row=document.createElement('div');row.className='line'
  let ch=button('','channel',()=>{idx=i;tune()})
  ch.innerHTML='<small></small><span></span><i></i>';ch.firstChild.textContent=c.no;ch.children[1].textContent=c.name+(c.live?' · '+c.country.toUpperCase():'');ch.lastChild.textContent=active===c?'▶':stars.includes(c.id)?'★':''
- ch.title=c.live?c.name+' · '+c.country.toUpperCase()+' · '+c.epg:c.name;row.append(ch)
+ ch.title=[c.name,...c.tags,c.epg].filter(Boolean).join(' · ');row.append(ch)
  let rail=document.createElement('div');rail.className='rail'
  // Keep the current title readable even when a programme is nearly over.
  let a=start,limit=start+span
@@ -212,13 +217,17 @@ function back(){
  else filter(0)
 }
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)full(false)})
+$('categoryButton').onclick=openCategories
 document.addEventListener('keydown',e=>{
+ if(!$('categoryPanel').hidden)return categoryKey(e,({10009:'Backspace',461:'Backspace',4:'Backspace'})[e.keyCode]||e.key)
+ if(e.target===$('categoryButton')&&['Enter',' '].includes(e.key)){e.preventDefault();return openCategories()}
  if(e.target===$('search')){
   if(['Escape','Enter','ArrowDown'].includes(e.key)){e.preventDefault();$('search').blur();zone='grid';render(true)}
   return
  }
  if(e.altKey||e.ctrlKey||e.metaKey||!all.length)return
  let k=({10009:'Backspace',461:'Backspace',427:'ChannelUp',428:'ChannelDown',415:'Enter',413:'Stop',4:'Backspace'})[e.keyCode]||e.key
+ if(k==='c'||k==='C'){e.preventDefault();return openCategories()}
  if(!/^(ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Enter| |Escape|Backspace|BrowserBack|GoBack|PageUp|PageDown|ChannelUp|ChannelDown|Stop|MediaStop|MediaPlayPause|[fFxX0-9])$/.test(k))return
  e.preventDefault()
  if(/^\d$/.test(k)){digits=(digits+k).slice(-3);toast(digits);clearTimeout(timer);timer=setTimeout(()=>{let c=all.find(c=>c.no===+digits);digits='';if(c){$('search').value='';filter(0,c);tune()}else toast('Unknown channel')},digits.length===3?100:1200);return}
@@ -231,13 +240,17 @@ document.addEventListener('keydown',e=>{
  if(['Enter',' ','MediaPlayPause'].includes(k)){
  if(e.repeat)return
  if(big())return full(false)
- if(zone==='tabs'){zone='grid';return render(true)}
+ if(zone==='tabs'){if(tab===4)return openCategories();zone='grid';return render(true)}
  if(zone==='actions')return $('actions').children[action].click()
  if(active===selected()&&!blocked&&!shift)return full(true)
  return tune()
  }
  if(k==='ArrowLeft'||k==='ArrowRight'){
- if(zone==='tabs')return filter(tab+n)
+ if(zone==='tabs'){
+  const next=(tab+n+5)%5
+  if(next===4&&!picked)return openCategories()
+  return filter(next)
+ }
  if(zone==='actions')action=(action+n+3)%3
  else if(selected()){
  if(n<0 && !shift){zone='tabs';return render(true)}

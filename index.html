@@ -13,10 +13,11 @@
 <circle cx="240" cy="135" r="36" fill="#131426" opacity=".85"/><path fill="white" d="M231 119l26 16-26 16z"/></svg></button></div>
 <article><div id="source"></div><h1 id="title">Loading guide…</h1><div id="duration"></div><div id="track"><div id="progress"></div></div><div id="next"></div>
 <div id="actions"><button id="watch">▶　Watch live</button><button id="fav" aria-label="Favourite channel">☆</button><button id="expand">⛶　Full screen</button></div></article></section>
-<div class="guideControls"><nav id="tabs"></nav><input type="search" id="search" aria-label="Find channel" placeholder="Find channel" autocomplete="off"></div>
+<div class="guideControls"><nav id="tabs"></nav><button id="categoryButton" aria-expanded="false" aria-controls="categoryPanel">Categories ▾</button><input type="search" id="search" aria-label="Find channel" placeholder="Find channel" autocomplete="off"></div>
 <div id="timeline"></div><div id="rows"></div>
 </main>
-<button id="returnGuide">← Guide</button><footer><span>↕　Channel</span><span>← →　Schedule</span><span>OK　Watch</span><span>★　Favourites (F)</span><span>0–9　Tune</span><span>Back　Guide</span></footer>
-<div id="toast" role="status" hidden></div><script src="hls.min.js"></script><script src="live.js"></script><script src="app.js"></script></html>
+<button id="returnGuide">← Guide</button><footer><span>↕　Channel</span><span>← →　Schedule</span><span>OK　Watch</span><span>C　Categories</span><span>F　Favourite</span><span>0–9　Tune</span><span>Back　Guide</span></footer>
+<div id="categoryPanel" hidden role="dialog" aria-modal="true" aria-labelledby="categoryTitle"><div class="picker"><div class="pickerHead"><strong id="categoryTitle">Categories</strong><button id="categoryClose" aria-label="Close categories">✕</button></div><div id="categoryMenu"></div></div></div>
+<div id="toast" role="status" hidden></div><script src="hls.min.js"></script><script src="categories.js"></script><script src="live.js"></script><script src="app.js"></script></html>
 
 

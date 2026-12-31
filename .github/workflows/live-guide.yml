@@ -23,7 +23,7 @@ jobs:
       - run: python tools/refresh.py
       - run: |
           mkdir public
-          cp index.html app.js live.js hls.min.js hls.LICENSE.txt style.css manifest.webmanifest sw.js guide.json live.json tv-192.png tv-512.png public/
+          cp index.html app.js categories.js live.js hls.min.js hls.LICENSE.txt style.css manifest.webmanifest sw.js guide.json live.json tv-192.png tv-512.png public/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: public

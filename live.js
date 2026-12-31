@@ -66,16 +66,23 @@ async function readLiveGuide(){
 function rebuildLineup(){
  const t=now()
  all=archiveLineup.concat(liveLineup.filter(c=>!liveSlot(c,t).gap))
+ for(const c of all)if(!c.tags)c.tags=classify(c)
+}
+const byName=new Intl.Collator('en',{numeric:true,sensitivity:'base'})
+function filteredChannels(){
+ const result=all.filter(matchesFilter)
+ if(tab>=3)result.sort((a,b)=>byName.compare(a.name,b.name)||a.no-b.no)
+ return result
 }
 function matchesFilter(c){
  const term=$('search').value.trim().toLowerCase()
  return (!term||[c.name,c.no,c.country].join(' ').toLowerCase().includes(term))&&
-  (tab===0||tab===1&&c.live||tab===2&&!c.live||tab===3&&stars.includes(c.id))
+  (tab===0||tab===1&&c.live||tab===2&&!c.live||tab===3&&stars.includes(c.id)||tab===4&&c.tags.includes(picked))
 }
 function updateGuide(){
  const keep=selected(),pos=$('rows').scrollTop
  rebuildLineup()
- list=all.filter(matchesFilter)
+ list=filteredChannels()
  idx=Math.max(0,list.indexOf(keep))
  render(false)
  $('rows').scrollTop=pos
