@@ -4,7 +4,7 @@ const fmt=t=>new Date(t*1000).toLocaleTimeString('en-US',{hour:'numeric',minute:
 function read(k,d){try{return JSON.parse(localStorage[k])??d}catch{return d}}
 function save(k,v){try{localStorage[k]=JSON.stringify(v)}catch{}}
 let all=[],list=[],idx=0,tab=0,zone='grid',action=0,shift=0,span=3600,stars=read('stars',[]),active=null,serial=0,player,deadline=0,loading=0,loadPosition=null,failures=0,notice,digits='',timer,blocked=false
-const filters=['All channels','SPELUNKR','All The Music TV','★ Saved']
+const filters=['All channels','★ Saved']
 const selected=()=>list[idx], big=()=>$('screen').classList.contains('big')
 function toast(s){clearTimeout(notice);$('toast').textContent=s;$('toast').hidden=false;notice=setTimeout(()=>$('toast').hidden=true,3600)}
 function button(text,cls,fn){let el=document.createElement('button');el.textContent=text;el.title=text;el.className=cls;el.onclick=fn;return el}
@@ -27,7 +27,7 @@ function slot(c,t){
  return slot(c,t+.01)
 }
 function filter(i,keep){
- tab=(i+4)%4;list=all.filter(c=>[true,!c.music,c.music,stars.includes(c.id)][tab])
+ tab=(i+filters.length)%filters.length;list=tab?all.filter(c=>stars.includes(c.id)):all
  idx=Math.max(0,list.indexOf(keep));shift=0;render(true)
 }
 function details(){
@@ -239,7 +239,7 @@ document.addEventListener('keydown',e=>{
 })
 async function boot(){
  let db=await fetch('guide.json').then(r=>r.json()),m=200,s=100
- all=Object.entries(db).map(([id,c])=>({...c,id,music:id[0]==='m',no:id[0]==='m'?++m:++s}))
+ all=Object.entries(db).filter(([id])=>id.startsWith('s')).map(([id,c])=>({...c,id,music:id[0]==='m',no:id[0]==='m'?++m:++s}))
  filter(0,all.find(c=>c.id===read('last','scomputer-chronicles')))
  setInterval(()=>{
   if(deadline&&now()>=deadline)return window.nextShow()
