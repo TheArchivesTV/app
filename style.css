@@ -23,3 +23,5 @@
 #categoryMenu button:focus{outline:3px solid var(--mint);outline-offset:-3px}
 @media(max-width:1050px){#categoryMenu{grid-template-columns:repeat(3,minmax(0,1fr))}.guideControls{flex-wrap:wrap}#tabs{font-size:.9em}}
 @media(max-width:760px){.guideControls{display:flex;gap:.35em}#tabs{width:100%;margin:.25em 0}#categoryButton{font-size:12px;padding:.55em .7em}#search{flex:1;min-width:5em;width:auto}.picker{padding:.8em}#categoryMenu{grid-template-columns:repeat(2,minmax(0,1fr));font-size:13px}#categoryMenu button{padding:.75em .55em}}
+
+@media(max-width:760px){#tabs{flex-wrap:wrap;gap:.12em}#tabs button{padding:.55em .45em}}

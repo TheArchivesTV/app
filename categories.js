@@ -85,7 +85,7 @@ function openCategories(){
    $('search').value=''
    zone='grid'
    picked=categories.includes(name)?name:''
-   filter(!i?0:picked?4:3)
+   filter(!i?0:name==='Music'?musicTab:picked?categoryTab:3)
   })
   const badge=document.createElement('small')
   badge.textContent=count

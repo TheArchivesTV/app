@@ -4,7 +4,8 @@ const fmt=t=>new Date(t*1000).toLocaleTimeString('en-US',{hour:'numeric',minute:
 function read(k,d){try{return JSON.parse(localStorage[k])??d}catch{return d}}
 function save(k,v){try{localStorage[k]=JSON.stringify(v)}catch{}}
 let all=[],list=[],idx=0,tab=0,zone='grid',action=0,shift=0,span=3600,stars=read('stars',[]),active=null,serial=0,player,deadline=0,loading=0,loadPosition=null,failures=0,notice,digits='',timer,blocked=false
-const filters=['All channels','Live TV','SPELUNKR','★ Favourites']
+const filters=['All channels','Live TV','SPELUNKR','★ Favourites','Music']
+const categoryTab=filters.length, musicTab=filters.indexOf('Music')
 const selected=()=>list[idx], big=()=>$('screen').classList.contains('big')
 function toast(s){clearTimeout(notice);$('toast').textContent=s;$('toast').hidden=false;notice=setTimeout(()=>$('toast').hidden=true,3600)}
 function button(text,cls,fn){let el=document.createElement('button');el.textContent=text;el.title=text;el.className=cls;el.onclick=fn;return el}
@@ -28,8 +29,8 @@ function slot(c,t){
  return slot(c,t+.01)
 }
 function filter(i,keep){
- if(i!==4)picked=''
- tab=i===4?4:(i+filters.length)%filters.length;list=filteredChannels()
+ if(i!==categoryTab)picked=i===musicTab?'Music':''
+ tab=i===categoryTab?categoryTab:(i+filters.length)%filters.length;list=filteredChannels()
  idx=Math.max(0,list.indexOf(keep));shift=0;render(true)
 }
 function details(){
@@ -51,10 +52,10 @@ function render(scroll=false){
  details()
  $('tabs').replaceChildren(...filters.map((name,i)=>button(name,i===tab?'on'+(zone==='tabs'?' focus':''):'',()=>{zone='grid';filter(i)})))
  const cat=$('categoryButton')
- cat.textContent=(picked||'Categories')+' ▾'
- cat.classList.toggle('on',tab===4)
- cat.classList.toggle('focus',zone==='tabs'&&tab===4)
- if(zone==='tabs'&&tab!==4)$('tabs').children[tab].scrollIntoView({block:'nearest',inline:'nearest'})
+ cat.textContent=(tab===categoryTab?picked:'Categories')+' ▾'
+ cat.classList.toggle('on',tab===categoryTab)
+ cat.classList.toggle('focus',zone==='tabs'&&tab===categoryTab)
+ if(zone==='tabs'&&tab!==categoryTab)$('tabs').children[tab].scrollIntoView({block:'nearest',inline:'nearest'})
  Array.from($('actions').children).forEach((b,i)=>b.classList.toggle('focus',zone==='actions'&&action===i))
  let t=now(),small=innerWidth<760
  span=selected()?.music?(small?480:900):(small?2100:5400)
@@ -240,15 +241,15 @@ document.addEventListener('keydown',e=>{
  if(['Enter',' ','MediaPlayPause'].includes(k)){
  if(e.repeat)return
  if(big())return full(false)
- if(zone==='tabs'){if(tab===4)return openCategories();zone='grid';return render(true)}
+ if(zone==='tabs'){if(tab===categoryTab)return openCategories();zone='grid';return render(true)}
  if(zone==='actions')return $('actions').children[action].click()
  if(active===selected()&&!blocked&&!shift)return full(true)
  return tune()
  }
  if(k==='ArrowLeft'||k==='ArrowRight'){
  if(zone==='tabs'){
-  const next=(tab+n+5)%5
-  if(next===4&&!picked)return openCategories()
+  const count=filters.length+1, next=(tab+n+count)%count
+  if(next===categoryTab&&tab!==categoryTab)return openCategories()
   return filter(next)
  }
  if(zone==='actions')action=(action+n+3)%3

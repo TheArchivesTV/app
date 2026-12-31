@@ -77,7 +77,7 @@ function filteredChannels(){
 function matchesFilter(c){
  const term=$('search').value.trim().toLowerCase()
  return (!term||[c.name,c.no,c.country].join(' ').toLowerCase().includes(term))&&
-  (tab===0||tab===1&&c.live||tab===2&&!c.live||tab===3&&stars.includes(c.id)||tab===4&&c.tags.includes(picked))
+  (tab===0||tab===1&&c.live||tab===2&&!c.live||tab===3&&stars.includes(c.id)||(tab===musicTab||tab===categoryTab)&&c.tags.includes(picked))
 }
 function updateGuide(){
  const keep=selected(),pos=$('rows').scrollTop
