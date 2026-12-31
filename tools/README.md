@@ -8,6 +8,8 @@ The included GitHub Actions workflow is disabled unless you opt in. After publis
 
 ## Sources and matching
 
+See the [full source credits](../README.md#channel-and-video-sources) for the channel catalogues, XMLTV feeds, SPELUNKR, Internet Archive and playback libraries.
+
 - [Famelack TV](https://github.com/famelack/famelack-data) and [IPTV-org](https://github.com/iptv-org/iptv) supply public channel metadata and stream links. English must be listed as a language, including multilingual feeds. Only HTTPS HLS URLs that do not require custom request headers are included. Music channels remain excluded.
 - [IPTV-org EPG](https://github.com/iptv-org/epg) supplies channel mappings. [Open-EPG](https://www.open-epg.com/app/guides.php), [EPGShare](https://epgshare01.online/epgshare01/) and [IPTV-EPG](https://iptv-epg.org/guides) supply XMLTV schedules.
 - Prefer matching channel IDs. Otherwise require a unique normalized channel name or ID stem within the same country. Skip ambiguous names, non-main IPTV-org regional variants without a confirmed mapping, placeholders and missing listings. The generator saves one schedule per channel, with provider, XMLTV ID, sources, and Unix timestamps. No video is stored.
