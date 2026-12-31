@@ -4,7 +4,7 @@ const fmt=t=>new Date(t*1000).toLocaleTimeString('en-US',{hour:'numeric',minute:
 function read(k,d){try{return JSON.parse(localStorage[k])??d}catch{return d}}
 function save(k,v){try{localStorage[k]=JSON.stringify(v)}catch{}}
 let all=[],list=[],idx=0,tab=0,zone='grid',action=0,shift=0,span=3600,stars=read('stars',[]),active=null,serial=0,player,deadline=0,loading=0,loadPosition=null,failures=0,notice,digits='',timer,blocked=false
-const filters=['All channels','★ Saved']
+const filters=['All channels','Live TV','SPELUNKR','★ Saved']
 const selected=()=>list[idx], big=()=>$('screen').classList.contains('big')
 function toast(s){clearTimeout(notice);$('toast').textContent=s;$('toast').hidden=false;notice=setTimeout(()=>$('toast').hidden=true,3600)}
 function button(text,cls,fn){let el=document.createElement('button');el.textContent=text;el.title=text;el.className=cls;el.onclick=fn;return el}
@@ -16,6 +16,7 @@ function order(c,day){
  return out
 }
 function slot(c,t){
+ if(c.live)return liveSlot(c,t)
  const epoch=1767225600,day=Math.floor((t-epoch-39600)/86400)
  if(!c.seq||c.music&&day!==c.day){
  c.day=day;c.seq=c.music&&!c.fixed?order(c,day):c.items
@@ -27,20 +28,21 @@ function slot(c,t){
  return slot(c,t+.01)
 }
 function filter(i,keep){
- tab=(i+filters.length)%filters.length;list=tab?all.filter(c=>stars.includes(c.id)):all
+ tab=(i+filters.length)%filters.length;list=all.filter(matchesFilter)
  idx=Math.max(0,list.indexOf(keep));shift=0;render(true)
 }
 function details(){
  let c=selected(),t=now()
  $('date').textContent=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})
  $('clock').textContent=fmt(t)
- if(!c){$('title').textContent='No saved channels';$('next').textContent='Choose a channel and press ☆ to save it.';$('source').textContent=$('duration').textContent='';$('progress').style.width='0';return}
+ $('actions').hidden=!c
+ if(!c){$('title').textContent=$('search').value?'No matching channels':tab===3?'No saved channels':'No current listings';$('next').textContent=$('search').value?'Try another channel name or number.':tab===3?'Choose a channel and press ☆ to save it.':'The live TV guide needs a refresh.';$('source').textContent=$('duration').textContent='';$('progress').style.width='0';return}
  let s=slot(c,t+shift)
- $('source').textContent=(shift?'UPCOMING':'● LIVE')+'   /   '+c.no+'   '+c.name.toUpperCase()+'   /   '+(c.music?'ALL THE MUSIC TV':'SPELUNKR')
+ $('source').textContent=(shift?'UPCOMING':'● LIVE')+'   /   '+c.no+'   '+c.name.toUpperCase()+'   /   '+(c.live?c.country.toUpperCase()+'   /   '+c.epg:'SPELUNKR')
  $('title').textContent=s.r[0]
- $('duration').textContent=fmt(s.a)+' – '+fmt(s.b)+(shift?'':'   ·   '+Math.ceil((s.b-t)/60)+' min left')
- $('progress').style.width=(shift?0:100*(t-s.a)/(s.b-s.a))+'%'
- $('next').textContent='Up next   ·   '+slot(c,s.b+.01).r[0]
+ $('duration').textContent=s.gap?'':fmt(s.a)+' – '+fmt(s.b)+(shift?'':'   ·   '+Math.ceil((s.b-t)/60)+' min left')
+ $('progress').style.width=(shift||s.gap?0:100*(t-s.a)/(s.b-s.a))+'%'
+ $('next').textContent=s.gap?'':'Up next   ·   '+slot(c,s.b+.01).r[0]
  $('fav').textContent=stars.includes(c.id)?'★':'☆'
  $('watch').textContent=blocked&&active===c?'▶　Resume':active===c?'↻　Go live':'▶　Watch live'
 }
@@ -60,8 +62,8 @@ function render(scroll=false){
  list.forEach((c,i)=>{
  let row=document.createElement('div');row.className='line'
  let ch=button('','channel',()=>{idx=i;tune()})
- ch.innerHTML='<small></small><span></span><i></i>';ch.firstChild.textContent=c.no;ch.children[1].textContent=c.name;ch.lastChild.textContent=active===c?'▶':stars.includes(c.id)?'★':''
- ch.title=c.name;row.append(ch)
+ ch.innerHTML='<small></small><span></span><i></i>';ch.firstChild.textContent=c.no;ch.children[1].textContent=c.name+(c.live?' · '+c.country.toUpperCase():'');ch.lastChild.textContent=active===c?'▶':stars.includes(c.id)?'★':''
+ ch.title=c.live?c.name+' · '+c.country.toUpperCase()+' · '+c.epg:c.name;row.append(ch)
  let rail=document.createElement('div');rail.className='rail'
  // Keep the current title readable even when a programme is nearly over.
  let a=start,limit=start+span
@@ -72,7 +74,7 @@ function render(scroll=false){
  let left=(a-start)/span*100,width=(Math.min(limit,s.b)-a)/span*100
  el.style.left=left+'%';el.style.width=width+'%'
  if(width<6)el.style.padding='0'
- el.title=fmt(s.a)+'  '+s.r[0];rail.append(el);a=s.b
+ el.disabled=!!s.gap;el.title=fmt(s.a)+'  '+s.r[0];rail.append(el);a=s.b
  }
  row.append(rail);frag.append(row)
  })
@@ -92,6 +94,7 @@ function full(on){
 let ytReady=false, ytRequest=null
 function clearMedia(keepMusic=false){
  serial++;loadPosition=null;loading=deadline=0;blocked=false
+ if(hls){hls.destroy();hls=null}
  ytRequest=null
  if(keepMusic&&player)return
  ytReady=false
@@ -125,6 +128,7 @@ function play(at){
  play(Math.max(now(),s.b+.01))
  }
  window.nextShow=()=>advance(false);window.skipShow=()=>advance(true)
+ if(c.live){playBroadcast(c,id);return}
  if(!c.music){
  let v=document.createElement('video');v.controls=true;v.playsInline=true
  v.onloadedmetadata=()=>{if(id===serial&&offset>0)v.currentTime=offset}
@@ -190,7 +194,15 @@ $('expand').onclick=()=>{if(!active)tune();if(active)full(true)}
 window.addEventListener('resize',()=>{if(list.length)render(true)})
 function step(n){
  if(!list.length)return
- idx=(idx+n+list.length)%list.length;shift=0;zone='grid';render(true)
+ const prev=idx
+ idx=(idx+n+list.length)%list.length
+ if(!shift&&zone==='grid'&&!!list[prev]?.music===!!selected()?.music){
+  const rows=$('rows').children
+  rows[prev]?.querySelector('.show')?.classList.remove('selected','focus')
+  rows[idx]?.querySelector('.show')?.classList.add('selected','focus')
+  rows[idx]?.scrollIntoView({block:'nearest'})
+  details()
+ }else{shift=0;zone='grid';render(true)}
 }
 $('returnGuide').onclick=()=>full(false)
 function back(){
@@ -201,11 +213,15 @@ function back(){
 }
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)full(false)})
 document.addEventListener('keydown',e=>{
+ if(e.target===$('search')){
+  if(['Escape','Enter','ArrowDown'].includes(e.key)){e.preventDefault();$('search').blur();zone='grid';render(true)}
+  return
+ }
  if(e.altKey||e.ctrlKey||e.metaKey||!all.length)return
  let k=({10009:'Backspace',461:'Backspace',427:'ChannelUp',428:'ChannelDown',415:'Enter',413:'Stop',4:'Backspace'})[e.keyCode]||e.key
  if(!/^(ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Enter| |Escape|Backspace|BrowserBack|GoBack|PageUp|PageDown|ChannelUp|ChannelDown|Stop|MediaStop|MediaPlayPause|[fFxX0-9])$/.test(k))return
  e.preventDefault()
- if(/^\d$/.test(k)){digits=(digits+k).slice(-3);toast(digits);clearTimeout(timer);timer=setTimeout(()=>{let c=all.find(c=>c.no===+digits);digits='';if(c){filter(0,c);tune()}else toast('Unknown channel')},digits.length===3?100:1200);return}
+ if(/^\d$/.test(k)){digits=(digits+k).slice(-3);toast(digits);clearTimeout(timer);timer=setTimeout(()=>{let c=all.find(c=>c.no===+digits);digits='';if(c){$('search').value='';filter(0,c);tune()}else toast('Unknown channel')},digits.length===3?100:1200);return}
  if(['Escape','Backspace','BrowserBack','GoBack'].includes(k))return back()
  if(k==='Stop'||k==='MediaStop')return stop()
  if(k==='f'||k==='F')return favourite()
@@ -239,7 +255,10 @@ document.addEventListener('keydown',e=>{
 })
 async function boot(){
  let db=await fetch('guide.json').then(r=>r.json()),m=200,s=100
- all=Object.entries(db).filter(([id])=>id.startsWith('s')).map(([id,c])=>({...c,id,music:id[0]==='m',no:id[0]==='m'?++m:++s}))
+ archiveLineup=Object.entries(db).filter(([id])=>id.startsWith('s')).map(([id,c])=>({...c,id,music:id[0]==='m',no:id[0]==='m'?++m:++s}))
+ $('search').oninput=()=>{zone='grid';filter(tab)}
+ await readLiveGuide()
+ rebuildLineup()
  filter(0,all.find(c=>c.id===read('last','scomputer-chronicles')))
  setInterval(()=>{
   if(deadline&&now()>=deadline)return window.nextShow()
@@ -254,7 +273,7 @@ async function boot(){
   }
   if(now()>loading)window.skipShow()
  },500)
- setInterval(details,10000);setInterval(()=>render(false),60000)
+ setInterval(details,10000);setInterval(updateGuide,60000);setInterval(async()=>{await readLiveGuide();updateGuide()},3600000)
 }
 boot().catch(e=>{$('title').textContent='Guide unavailable';$('next').textContent='Open this app through the included web server.';console.error(e)})
 

@@ -1,0 +1,41 @@
+name: Refresh live TV guide
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3,15 * * *'
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: archives-tv-live
+  cancel-in-progress: false
+jobs:
+  build:
+    if: vars.ENABLE_LIVE_GUIDE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python tools/refresh.py
+      - run: |
+          mkdir public
+          cp index.html app.js live.js hls.min.js hls.LICENSE.txt style.css manifest.webmanifest sw.js guide.json live.json tv-192.png tv-512.png public/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

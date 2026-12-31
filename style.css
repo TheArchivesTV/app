@@ -4,3 +4,10 @@
 @media(max-height:530px) and (orientation:landscape){body{height:auto;min-height:100vh}section{display:flex}#screen{width:40vw;max-height:none}article{margin:0}footer{display:none}#rows{height:50vh;flex:none}}
 @media(min-width:761px){#screen{min-height:205px}}
 #returnGuide{display:none}body.cinema #returnGuide{display:block;position:fixed;top:0;left:0;z-index:14}body.cinema #screen.big{top:3em;height:calc(100% - 3em)}body.cinema:before{content:"";position:fixed;inset:0;z-index:9;background:black}body.cinema #screen.big video{object-fit:contain}
+.guideControls{display:flex;align-items:center;justify-content:space-between;gap:.5em}
+#tabs{min-width:0;overflow:auto;white-space:nowrap;scrollbar-width:none}
+#search{background:#181b2b;color:white;font:inherit;border:1px solid #484e66;border-radius:2em;width:min(19vw,18em);padding:.55em 1em}
+#search:focus{outline:2px solid var(--mint)}
+#actions[hidden]{display:none}
+.show:disabled{opacity:.55;cursor:default}
+@media(max-width:760px){.guideControls{display:block}#search{font-size:13px;padding:.35em .8em;width:100%}nav button{padding:.6em .7em}}
