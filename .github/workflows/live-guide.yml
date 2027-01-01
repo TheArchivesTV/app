@@ -1,35 +1,54 @@
-name: Refresh live TV guide
+name: Refresh The Archives TV
 on:
   workflow_dispatch:
   schedule:
     - cron: '17 3,15 * * *'
   push:
     branches: [main]
+
 permissions:
   contents: read
 concurrency:
   group: archives-tv-live
   cancel-in-progress: false
+
 jobs:
   build:
-    if: vars.ENABLE_LIVE_GUIDE == 'true'
+    # Standard public-repository runners only. Never spend private minutes.
+    if: github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: python tools/refresh.py
-      - run: |
+      - name: Carry forward the last published schedules and channel numbers
+        run: python tools/maintenance.py previous
+      - name: Refresh English channels, category metadata and XMLTV schedules
+        run: python tools/refresh.py
+      - name: Refresh SPELUNKR lineup and changed manifests
+        shell: pwsh
+        run: ./tools/spelunkr.ps1
+      - name: Check live playlists and prioritise working links
+        run: python tools/maintenance.py check
+      - name: Package the static site only
+        run: |
           mkdir public
           cp index.html app.js categories.js live.js hls.min.js hls.LICENSE.txt style.css manifest.webmanifest sw.js guide.json live.json tv-192.png tv-512.png public/
+          test "$(du -sb public | cut -f1)" -lt 25000000
       - uses: actions/upload-pages-artifact@v4
         with:
           path: public
+          retention-days: 1
+
   publish:
     needs: build
+    if: github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write

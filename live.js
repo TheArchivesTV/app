@@ -60,6 +60,9 @@ async function readLiveGuide(){
   const response=await fetch('live.json',{cache:'no-store'})
   if(!response.ok)throw Error(response.status)
   const data=await response.json()
+  if(data.updated)$('guideUpdated').textContent='Guide updated '+new Date(data.updated*1000).toLocaleString([],{
+   month:'short',day:'numeric',hour:'numeric',minute:'2-digit'
+  })
   liveLineup=Object.entries(data.channels).map(([key,c])=>({...c,id:'live:'+key,live:true}))
  }catch(error){console.warn('Cannot refresh live schedule',error)}
 }
@@ -71,13 +74,13 @@ function rebuildLineup(){
 const byName=new Intl.Collator('en',{numeric:true,sensitivity:'base'})
 function filteredChannels(){
  const result=all.filter(matchesFilter)
- if(tab>=3)result.sort((a,b)=>byName.compare(a.name,b.name)||a.no-b.no)
+ if(tab===favouritesTab||tab===categoryTab)result.sort((a,b)=>byName.compare(a.name,b.name)||a.no-b.no)
  return result
 }
 function matchesFilter(c){
  const term=$('search').value.trim().toLowerCase()
  return (!term||[c.name,c.no,c.country].join(' ').toLowerCase().includes(term))&&
-  (tab===0||tab===1&&c.live||tab===2&&!c.live||tab===3&&stars.includes(c.id)||(tab===musicTab||tab===categoryTab)&&c.tags.includes(picked))
+  (tab===0||tab===1&&c.live||tab===favouritesTab&&stars.includes(c.id)||tab===categoryTab&&c.tags.includes(picked))
 }
 function updateGuide(){
  const keep=selected(),pos=$('rows').scrollTop

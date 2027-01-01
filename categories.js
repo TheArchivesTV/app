@@ -1,6 +1,6 @@
 'use strict'
 const categories=[
- 'News','Music','Sports','Movies','Weather','Entertainment','Documentaries',
+ 'SPELUNKR','Music','News','Sports','Movies','Weather','Entertainment','Documentaries',
  'Kids & Family','Cartoons','Classic Television','Comedy','Crime & Mystery',
  'Science Fiction','Horror','Westerns','Food & Cooking','Travel','Nature & Wildlife',
  'Business & Finance','Science & Technology','Religion','Reality TV','International',
@@ -20,7 +20,7 @@ const archiveTags={
  'graveyard-shift':['Movies','Classic Television','Horror'],'ray-gun':['Movies','Classic Television','Science Fiction'],signpost:['Classic Television','Science Fiction'],
  'robot-roll-call':['Movies','Comedy','Science Fiction'],'strange-beast':['Movies','Science Fiction','Horror','International'],'waku-waku':['Entertainment','Comedy','International'],
  henshin:['Science Fiction','International'],'come-on-down':['Entertainment','Classic Television'],'rubber-hose':['Cartoons','Classic Television'],'meddling-kids':['Kids & Family','Cartoons','Classic Television'],
- 'rainbow-connection':['Kids & Family','Classic Television'],suplex:['Sports','Classic Television'],'vacation-slides':['Travel'],'window-seat':['Travel']
+ 'rainbow-connection':['Kids & Family','Classic Television'],suplex:['Sports','Classic Television'],'crane-kick':['Movies','International'],'vacation-slides':['Travel'],'window-seat':['Travel']
 }
 const genreTags={
  news:'News',music:'Music',sports:'Sports',movies:'Movies',weather:'Weather',entertainment:'Entertainment',series:'Entertainment',documentary:'Documentaries',
@@ -65,6 +65,7 @@ function classify(c){
  }else{
   for(const tag of archiveTags[c.id.slice(1)]||['Other'])tags.add(tag)
   tags.add('24/7 Channels')
+  tags.add('SPELUNKR')
  }
  return [...tags]
 }
@@ -85,12 +86,12 @@ function openCategories(){
    $('search').value=''
    zone='grid'
    picked=categories.includes(name)?name:''
-   filter(!i?0:name==='Music'?musicTab:picked?categoryTab:3)
+   filter(!i?0:picked?categoryTab:favouritesTab)
   })
   const badge=document.createElement('small')
   badge.textContent=count
   b.append(badge)
-  b.setAttribute('aria-pressed',String(i===(!picked?(tab===3?choices.length-1:0):categories.indexOf(picked)+1)))
+  b.setAttribute('aria-pressed',String(i===(!picked?(tab===favouritesTab?choices.length-1:0):categories.indexOf(picked)+1)))
   b.onfocus=()=>{categoryCursor=i}
   return b
  }))

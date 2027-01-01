@@ -10,7 +10,7 @@ The Archives TV combines English-language live TV with scheduled channels from S
 | --- | --- |
 | [SPELUNKR](https://spelunkr.tv/) | The [broadcast lineup](https://spelunkr.tv/broadcast/lineup.json) and versioned programme manifests supplied the channel names, playlists, durations and timing data in `guide.json`. The app calculates its own schedule, so timing can differ from SPELUNKR. |
 | [Internet Archive](https://archive.org/) | Hosts the video files played by the SPELUNKR channels. |
-| [Famelack](https://famelack.com/) · [Public dataset](https://github.com/famelack/famelack-data) | The [TV catalogue](https://raw.githubusercontent.com/famelack/famelack-data/main/tv/categories/all.json) supplies channel names, countries, languages and stream URLs. The [music category](https://raw.githubusercontent.com/famelack/famelack-data/main/tv/categories/music.json) helps exclude music channels. |
+| [Famelack](https://famelack.com/) · [Public dataset](https://github.com/famelack/famelack-data) | The [TV catalogue](https://raw.githubusercontent.com/famelack/famelack-data/main/tv/categories/all.json) supplies channel names, countries, languages and stream URLs. The [music category](https://raw.githubusercontent.com/famelack/famelack-data/main/tv/categories/music.json) identifies music channels for the Music category. |
 | [IPTV-org IPTV](https://github.com/iptv-org/iptv) · [Public API](https://github.com/iptv-org/api) | The refresh script reads [channels](https://iptv-org.github.io/api/channels.json), [feeds](https://iptv-org.github.io/api/feeds.json), [streams](https://iptv-org.github.io/api/streams.json) and [countries](https://iptv-org.github.io/api/countries.json) to identify English-language feeds and find HTTPS HLS streams. |
 
 Live video streams directly from third-party hosts. The app stores listings and stream links. It does not host or redistribute video files.
@@ -32,8 +32,10 @@ To trace a channel in `live.json`, look up its `sources` for the stream director
 
 The app uses native browser HLS playback where available and bundles [hls.js 1.7.5](https://github.com/video-dev/hls.js/releases/tag/v1.7.5) as a fallback. See the [included licence](hls.LICENSE.txt). Stream availability varies by region, browser and provider.
 
-[All The Music TV](https://allthemusic.tv/) and the [YouTube IFrame Player API](https://developers.google.com/youtube/iframe_api_reference) were used for the earlier music lineup. Music channels are currently disabled.
+[All The Music TV](https://allthemusic.tv/) and the [YouTube IFrame Player API](https://developers.google.com/youtube/iframe_api_reference) were used for the earlier music lineup. That provider remains disabled. Choose **Categories → Music** for music channels from the current lineup, or **Categories → SPELUNKR** for the archive catalogue.
 
 ## Keeping listings current
 
-See the [guide refresh instructions](tools/README.md) for local updates and the optional [GitHub Actions workflow](.github/workflows/live-guide.yml). The refresh script updates live TV listings only. SPELUNKR uses a separate catalogue.
+The [GitHub Actions workflow](.github/workflows/live-guide.yml) refreshes live channels, programme schedules, categories, playlist availability and the SPELUNKR catalogue every 12 hours. It publishes the updated site directly to Pages without creating commits. The web app checks for new guide data every hour.
+
+See [setup and maintenance](tools/README.md) for the Pages source setting, schedule, billing safeguards and manual refresh commands.

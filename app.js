@@ -4,8 +4,8 @@ const fmt=t=>new Date(t*1000).toLocaleTimeString('en-US',{hour:'numeric',minute:
 function read(k,d){try{return JSON.parse(localStorage[k])??d}catch{return d}}
 function save(k,v){try{localStorage[k]=JSON.stringify(v)}catch{}}
 let all=[],list=[],idx=0,tab=0,zone='grid',action=0,shift=0,span=3600,stars=read('stars',[]),active=null,serial=0,player,deadline=0,loading=0,loadPosition=null,failures=0,notice,digits='',timer,blocked=false
-const filters=['All channels','Live TV','SPELUNKR','★ Favourites','Music']
-const categoryTab=filters.length, musicTab=filters.indexOf('Music')
+const filters=['All channels','Live TV','★ Favourites']
+const categoryTab=filters.length, favouritesTab=filters.indexOf('★ Favourites')
 const selected=()=>list[idx], big=()=>$('screen').classList.contains('big')
 function toast(s){clearTimeout(notice);$('toast').textContent=s;$('toast').hidden=false;notice=setTimeout(()=>$('toast').hidden=true,3600)}
 function button(text,cls,fn){let el=document.createElement('button');el.textContent=text;el.title=text;el.className=cls;el.onclick=fn;return el}
@@ -29,7 +29,7 @@ function slot(c,t){
  return slot(c,t+.01)
 }
 function filter(i,keep){
- if(i!==categoryTab)picked=i===musicTab?'Music':''
+ if(i!==categoryTab)picked=''
  tab=i===categoryTab?categoryTab:(i+filters.length)%filters.length;list=filteredChannels()
  idx=Math.max(0,list.indexOf(keep));shift=0;render(true)
 }
@@ -38,7 +38,7 @@ function details(){
  $('date').textContent=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})
  $('clock').textContent=fmt(t)
  $('actions').hidden=!c
- if(!c){$('title').textContent=$('search').value?'No matching channels':tab===3?'No saved channels':'No current listings';$('next').textContent=$('search').value?'Try another channel name or number.':tab===3?'Choose a channel and press ☆ to save it.':'The live TV guide needs a refresh.';$('source').textContent=$('duration').textContent='';$('progress').style.width='0';return}
+ if(!c){$('title').textContent=$('search').value?'No matching channels':tab===favouritesTab?'No saved channels':'No current listings';$('next').textContent=$('search').value?'Try another channel name or number.':tab===favouritesTab?'Choose a channel and press ☆ to save it.':'The live TV guide needs a refresh.';$('source').textContent=$('duration').textContent='';$('progress').style.width='0';return}
  let s=slot(c,t+shift)
  $('source').textContent=(shift?'UPCOMING':'● LIVE')+'   /   '+c.no+'   '+c.name.toUpperCase()+'   /   '+(c.live?c.country.toUpperCase()+'   /   '+c.epg:'SPELUNKR')
  $('title').textContent=s.r[0]
@@ -267,12 +267,22 @@ document.addEventListener('keydown',e=>{
  else return step(1)
  render(true)
 })
+async function readArchiveGuide(){
+ try{
+  const r=await fetch('guide.json',{cache:'no-store'})
+  if(!r.ok)throw Error(r.status)
+  const rows=Object.entries(await r.json()).filter(([id,c])=>id.startsWith('s')&&c.items?.length)
+  if(rows.length)archiveLineup=rows.map(([id,c],i)=>({...c,id,music:false,no:101+i}))
+ }catch(error){console.warn('Cannot refresh archive catalogue',error)}
+}
+async function refreshGuides(){
+ await Promise.all([readArchiveGuide(),readLiveGuide()])
+}
 async function boot(){
- let db=await fetch('guide.json').then(r=>r.json()),m=200,s=100
- archiveLineup=Object.entries(db).filter(([id])=>id.startsWith('s')).map(([id,c])=>({...c,id,music:id[0]==='m',no:id[0]==='m'?++m:++s}))
  $('search').oninput=()=>{zone='grid';filter(tab)}
- await readLiveGuide()
+ await refreshGuides()
  rebuildLineup()
+ if(!all.length)throw Error('No guide data available')
  filter(0,all.find(c=>c.id===read('last','scomputer-chronicles')))
  setInterval(()=>{
   if(deadline&&now()>=deadline)return window.nextShow()
@@ -287,7 +297,7 @@ async function boot(){
   }
   if(now()>loading)window.skipShow()
  },500)
- setInterval(details,10000);setInterval(updateGuide,60000);setInterval(async()=>{await readLiveGuide();updateGuide()},3600000)
+ setInterval(details,10000);setInterval(updateGuide,60000);setInterval(async()=>{await refreshGuides();updateGuide()},3600000)
 }
 boot().catch(e=>{$('title').textContent='Guide unavailable';$('next').textContent='Open this app through the included web server.';console.error(e)})
 

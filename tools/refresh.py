@@ -25,13 +25,13 @@ def load(k):
     url='https://iptv-org.github.io/api/'+k+'.json' if k not in ('fam','music') else 'https://raw.githubusercontent.com/famelack/famelack-data/main/tv/categories/'+('all' if k=='fam' else k)+'.json'
     return json.loads(text(url))
 pool=concurrent.futures.ThreadPoolExecutor(5)
-channels,feeds,streams,countries,fam,excluded,guides=pool.map(load,['channels','feeds','streams','countries','fam','music','guides'])
+channels,feeds,streams,countries,fam,music_catalogue,guides=pool.map(load,['channels','feeds','streams','countries','fam','music','guides'])
 names=defaultdict(set)
 main={}
 db={}
 def add(key,name,cc,urls,provider):
     urls=[url for url in urls if url.startswith('https://') and '.m3u8' in url.lower() and not re.search(r'[\s<>"]',url)]
-    if not urls or norm(name) in {'allhiphop','caribbeangospeltv','foxnewsradio','traceuk'}:return
+    if not urls or norm(name) in {'foxnewsradio'}:return
     c=db.setdefault(key,dict(name=name,country=cc,urls=[],sources=[]))
     for url in urls:
         if url not in c['urls']:c['urls'].append(url)
@@ -41,7 +41,7 @@ for f in feeds:
     if f['is_main']:main[f['channel']]=f
 lookup={c['id']:c for c in channels}
 def allowed(c):
-    return not c['is_nsfw'] and not c['closed'] and not set(c['categories'])&{'music','xxx','adult'}
+    return not c['is_nsfw'] and not c['closed'] and not set(c['categories'])&{'xxx','adult'}
 for s in streams:
     k=s['channel']
     if k not in main or k not in lookup or s['referrer'] or s['user_agent']:continue
@@ -50,16 +50,27 @@ for s in streams:
     add(k,c['name'],c['country'].lower(),[s['url']],'iptv-org')
 for k,c in lookup.items():
     names[c['country'].lower(),norm(c['name'])].add(k)
-bad={f['nanoid'] for f in excluded}
+music_ids={f['nanoid'] for f in music_catalogue}
+music_keys=set()
 for item in fam:
-    if 'eng' not in item['languages'] or item['nanoid'] in bad:continue
+    if 'eng' not in item['languages']:continue
     name=item['name'];cc=item['country'].lower();cc='uk' if cc=='gb' else cc
-    if re.search(r'\b(music|vevo|karaoke|radio)\b',name,re.I):continue
+    if re.search(r'\bradio\b',name,re.I) and item['nanoid'] not in music_ids:continue
     keys=names[cc,norm(name)]
     if len(keys)>1:continue
     k=next(iter(keys),'fam:'+item['nanoid'])
     if k in lookup and not allowed(lookup[k]):continue
     add(k,name,cc,item['sources'].get('streams',[]),'Famelack')
+    if item['nanoid'] in music_ids:music_keys.add(k)
+
+def genres_for(key):
+    genres=set(lookup.get(key,{}).get('categories',[]))
+    name=db[key]['name']
+    if (key in music_keys or norm(name) in {'allhiphop','caribbeangospeltv','traceuk'}
+            or re.search(r'\b(music|vevo|karaoke)\b',name,re.I)):
+        genres.add('music')
+    return sorted(genres)
+
 mapped=set()
 for g in guides:
     k=g['channel']
@@ -82,7 +93,7 @@ def download(job):
     try:return fetch(job[1])
     except Exception as e:print('Unavailable',job[1],e,flush=True)
 downloads=list(pool.map(download,jobs))
-print('Downloaded',len(jobs),'guides',flush=True)
+print('Downloaded',sum(bool(p) for p in downloads),'guides',flush=True)
 
 
 @lru_cache(maxsize=100000)
@@ -161,12 +172,23 @@ for job,p in zip(jobs,downloads):
     if len(matches)>10:print(job[0],job[2],len(matches),flush=True)
 if not best:raise SystemExit('No current programmes, preserving previous guide')
 old=json.loads(OUT.read_text('utf8'))['channels'] if OUT.exists() else {}
-taken={old[k]['no'] for k in best if k in old}
+# During partial provider outages keep only unexpired real guide entries.
+retained = {}
+for key, previous in old.items():
+    if key in best or key not in db:
+        continue
+    rows = [row for row in previous['programmes'] if row[1] > NOW]
+    if rows and rows[0][0] <= NOW:
+        retained[key] = dict(previous, programmes=rows, genres=genres_for(key), **db[key])
+taken={c['no'] for k,c in old.items() if k in best or k in retained}
 nums=(i for i in range(201,10000) if i not in taken)
 lineup={}
 for k in sorted(best,key=lambda k:(db[k]['country']!='us',db[k]['country'],db[k]['name'].lower())):
     no=old[k]['no'] if k in old else next(nums)
-    lineup[k]=dict(**db[k],**best[k][1],no=no,genres=lookup.get(k,{}).get("categories",[]))
+    lineup[k]=dict(**db[k],**best[k][1],no=no,genres=genres_for(k))
+lineup.update(retained)
+lineup=dict(sorted(lineup.items(),key=lambda pair:pair[1]['no']))
+print('Retained unexpired listings:', len(retained))
 print('Total',len(lineup),Counter(c['epg'] for c in lineup.values()),Counter(s for c in lineup.values() for s in c['sources']))
 output=OUT.with_suffix('.tmp')
 output.write_text(json.dumps(dict(updated=NOW,channels=lineup),ensure_ascii=False,separators=(',',':')),'utf8')

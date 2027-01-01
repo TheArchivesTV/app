@@ -1,4 +1,4 @@
-const prefix='archives-tv-'+self.registration.scope+'-',version=prefix+'1.2.1'
+const prefix='archives-tv-'+self.registration.scope+'-',version=prefix+'1.3.1'
 const files=['./','index.html','app.js','style.css','guide.json','live.json','categories.js','live.js','hls.min.js','manifest.webmanifest','tv-192.png','tv-512.png']
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files))))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
@@ -6,7 +6,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
  await clients.claim()
 })()))
 self.addEventListener('fetch',e=>{
- if(e.request.url===new URL('live.json',self.registration.scope).href){
+ if(['live.json','guide.json'].some(f=>e.request.url===new URL(f,self.registration.scope).href)){
   e.respondWith(caches.open(version).then(async cache=>{
    try{
     const response=await fetch(e.request)
