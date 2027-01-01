@@ -1,6 +1,6 @@
 'use strict'
 const categories=[
- 'SPELUNKR','Music','News','Sports','Movies','Weather','Entertainment','Documentaries',
+ 'SPELUNKR','Music','Australia','News','Sports','Movies','Weather','Entertainment','Documentaries',
  'Kids & Family','Cartoons','Classic Television','Comedy','Crime & Mystery',
  'Science Fiction','Horror','Westerns','Food & Cooking','Travel','Nature & Wildlife',
  'Business & Finance','Science & Technology','Religion','Reality TV','International',
@@ -58,6 +58,7 @@ function classify(c){
   for(const [tag,pattern] of Object.entries(channelThemes))if(pattern.test(c.name))tags.add(tag)
   if(/^(fox sports news|the jim rome show)$/i.test(c.name))tags.add('Sports')
   if(!tags.size&&(c.genres||[]).includes('general'))tags.add('Entertainment')
+  if(c.country==='au')tags.add('Australia')
   if(c.country!=='us'||/international|france 24|trt world|al arabiya/i.test(c.name))tags.add('International')
   if(/news12|nbc chicago|nbc wkyc|pbs kcet|cbs news (bay area|pittsburgh)|^local now|^can tv|abc tv |adelaide|channel 44|montreal|wairarapa|bbc one london|bbc scotland|cape town|soweto tv|tshwane|dd (assam|meghalaya|mizoram|nagaland)|news18 assam/i.test(c.name))tags.add('Local Channels')
   if(!tags.size||tags.size===1&&tags.has('International'))tags.add('Other')

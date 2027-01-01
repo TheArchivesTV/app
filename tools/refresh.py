@@ -5,6 +5,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from collections import defaultdict, Counter
 from functools import lru_cache
+from freeview import refresh as refresh_freeview
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'live.json'
@@ -180,12 +181,18 @@ for key, previous in old.items():
     rows = [row for row in previous['programmes'] if row[1] > NOW]
     if rows and rows[0][0] <= NOW:
         retained[key] = dict(previous, programmes=rows, genres=genres_for(key), **db[key])
-taken={c['no'] for k,c in old.items() if k in best or k in retained}
+australia = refresh_freeview(old, NOW)
+# Avoid duplicates if an existing XMLTV provider starts matching the same feed.
+known_urls = {url for key in set(best) | set(retained) for url in db[key]['urls']}
+australia = {key: c for key, c in australia.items() if known_urls.isdisjoint(c['urls'])}
+taken={c['no'] for k,c in old.items() if k in best or k in retained or k in australia}
 nums=(i for i in range(201,10000) if i not in taken)
 lineup={}
 for k in sorted(best,key=lambda k:(db[k]['country']!='us',db[k]['country'],db[k]['name'].lower())):
     no=old[k]['no'] if k in old else next(nums)
     lineup[k]=dict(**db[k],**best[k][1],no=no,genres=genres_for(k))
+for key, channel in australia.items():
+    lineup[key] = dict(channel, no=old[key]['no'] if key in old else next(nums))
 lineup.update(retained)
 lineup=dict(sorted(lineup.items(),key=lambda pair:pair[1]['no']))
 print('Retained unexpired listings:', len(retained))

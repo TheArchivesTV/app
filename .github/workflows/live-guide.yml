@@ -27,7 +27,7 @@ jobs:
           python-version: '3.12'
       - name: Carry forward the last published schedules and channel numbers
         run: python tools/maintenance.py previous
-      - name: Refresh English channels, category metadata and XMLTV schedules
+      - name: Refresh English channels, Australian Freeview, categories and schedules
         run: python tools/refresh.py
       - name: Refresh SPELUNKR lineup and changed manifests
         shell: pwsh

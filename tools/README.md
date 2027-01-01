@@ -28,7 +28,30 @@ python tools/maintenance.py check
 
 See the [full source credits](../README.md#channel-and-video-sources) for the channel catalogues, XMLTV feeds, SPELUNKR, Internet Archive and playback libraries.
 
+- Every 12 hours, refresh.py also runs the Australian Freeview importer. It matches the Sydney playlist to XMLTV by exact tvg-id, checks master and media playlists, and requires a current programme. Only browser-tested feeds are configured. An overseas runner can renew an existing URL with a matching schedule even if the stream is regionally blocked. Run `python tools/freeview.py` to refresh just this subset. Test new IDs in the player before adding them to CHANNELS.
 - [Famelack TV](https://github.com/famelack/famelack-data) and [IPTV-org](https://github.com/iptv-org/iptv) supply public channel metadata and stream links. English must be listed as a language, including multilingual feeds. Only HTTPS HLS URLs that do not require custom request headers are included. Music channels follow the same English and current EPG rules. The Music category combines IPTV-org genres, Famelack music tags and matching archive channels.
 - [IPTV-org EPG](https://github.com/iptv-org/epg) supplies channel mappings. [Open-EPG](https://www.open-epg.com/app/guides.php), [EPGShare](https://epgshare01.online/epgshare01/) and [IPTV-EPG](https://iptv-epg.org/guides) supply XMLTV schedules.
 - Prefer matching channel IDs. Otherwise require a unique normalized channel name or ID stem within the same country. Skip ambiguous names, non-main IPTV-org regional variants without a confirmed mapping, placeholders and missing listings. The generator saves one schedule per channel, with provider, XMLTV ID, sources, and Unix timestamps. No video is stored.
 - A programme listing does not guarantee playback. Browser CORS rules, codec support, regional availability, provider outages and expiring stream links still apply. Native HLS is used when available, otherwise the included hls.js 1.7.5 library handles playback. See hls.LICENSE.txt.
+
+## Australian channel recovery
+
+[Australian source snapshot](australia-sources.json) preserves the original 28 Australian channels, including 10 Freeview additions. It records channel keys, numbers, names, genres, stream URLs, source providers and exact guide IDs. Scheduled refreshes do not rewrite this file. Keep it as a baseline when changing providers or rebuilding the importer. Programme times expire and must be fetched fresh.
+
+- Check regional names against [Freeview Australia](https://freeview.com.au/watch-tv). The ABC and Nine feeds use Matt Huisman's [Sydney playlist](https://i.mjh.nz/au/Sydney/raw-tv.m3u8) and [XMLTV guide](https://i.mjh.nz/au/Sydney/epg.xml.gz). Match tvg-id to the XMLTV channel ID exactly, including the mjh- prefix. The app key prepends freeview: to that ID. Preserve keys for favourites and numbers for remote tuning.
+- The other 18 channels use Famelack or IPTV-org with Open-EPG or EPGShare. See the [provider links](../README.md#channel-and-video-sources). Keep regional variants separate and check for duplicate URLs before merging.
+- The original Chrome test played all ten additions with HLS.js preferred and native HLS as fallback where HLS.js is unavailable. Seven, SBS and Network 10 candidates failed or were inconsistent. Retest video playback before restoring any URL, even if its playlist loads.
+- After changes, compare the Australia category with this snapshot. Check current listings, advancing video frames, channel numbers and favourites. Run the importer twice to check numbering stability. Do not restore expired listings or assume old URLs still work.
+
+### Australian alternatives checked on 1 January 2027
+
+These are research notes only. Keep the tested channel snapshot separate. The [Sydney playlist](https://i.mjh.nz/au/Sydney/raw-tv.m3u8) and [Sydney XMLTV](https://i.mjh.nz/au/Sydney/epg.xml.gz) also have Melbourne, Brisbane, Adelaide and Perth versions. Replace Sydney in both paths with the same city. The following 50 unique IDs had current listings at the time of testing. Prefix each ID with `mjh-` for XMLTV and use the stream URL supplied by the matching playlist.
+
+| Network | IDs without the prefix | Local playback findings |
+| --- | --- | --- |
+| Seven | seven, 7two, 7mate and 7flix with -syd, -mel, -bri, -ade or -per, plus 7bravo-fast | Video requests returned HTTP 403 even when playlists loaded. |
+| Seven regional | seven with -cns, -mky, -rky, -ssc, -tsv, -twb or -wby, plus 7mate-regional and 7two-regional | Brisbane catalogue. Video requests returned HTTP 403. |
+| Network 10 | 10, 10bold (Drama) and 10peach (Comedy) with -nsw, -vic, -qld, -sa or -wa | Programme requests failed. Some ad segments played. Verify the actual programme after the ad break. |
+| SBS | sbs-sbst, sbs-2syd, sbs-3syd, sbs-4syd and sbs-5nsw | Master playlists returned HTTP 403. |
+
+[Free-TV Australia](https://github.com/Free-TV/IPTV/blob/master/playlists/playlist_australia.m3u8) reused several of these links. Older direct Seven and SBS addresses returned HTTP 400 or failed DNS lookup. Recheck from the intended viewing region before enabling any of these IDs. Playlist availability alone cannot establish browser playback.

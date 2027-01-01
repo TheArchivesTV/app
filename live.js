@@ -39,7 +39,8 @@ function playBroadcast(channel,id,source=0){
    else if(e.name!=='AbortError')retry()
   })
  }
- if(video.canPlayType('application/vnd.apple.mpegurl')){
+ const preferHls=channel.id.startsWith('live:freeview:')&&window.Hls?.isSupported()
+ if(!preferHls&&video.canPlayType('application/vnd.apple.mpegurl')){
   video.src=url
   start()
  }else if(window.Hls?.isSupported()){

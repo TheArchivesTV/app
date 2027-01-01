@@ -1,4 +1,4 @@
-const prefix='archives-tv-'+self.registration.scope+'-',version=prefix+'1.3.1'
+const prefix='archives-tv-'+self.registration.scope+'-',version=prefix+'1.4.0'
 const files=['./','index.html','app.js','style.css','guide.json','live.json','categories.js','live.js','hls.min.js','manifest.webmanifest','tv-192.png','tv-512.png']
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files))))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
