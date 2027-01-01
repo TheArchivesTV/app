@@ -32,11 +32,3 @@ To trace a channel in `live.json`, look up its `sources` for the stream director
 ## Playback and credits
 
 The app uses native browser HLS playback where available and bundles [hls.js 1.7.5](https://github.com/video-dev/hls.js/releases/tag/v1.7.5) as a fallback. See the [included licence](hls.LICENSE.txt). Stream availability varies by region, browser and provider.
-
-[All The Music TV](https://allthemusic.tv/) and the [YouTube IFrame Player API](https://developers.google.com/youtube/iframe_api_reference) were used for the earlier music lineup. That provider remains disabled. Choose **Categories → Music** for music channels from the current lineup, or **Categories → SPELUNKR** for the archive catalogue.
-
-## Keeping listings current
-
-The [GitHub Actions workflow](.github/workflows/live-guide.yml) refreshes live channels, programme schedules, categories, playlist availability and the SPELUNKR catalogue every 12 hours. It publishes the updated site directly to Pages without creating commits. The web app checks for new guide data every hour.
-
-See [setup and maintenance](tools/README.md) for the Pages source setting, schedule, billing safeguards and manual refresh commands.
